@@ -1,0 +1,561 @@
+
+const tg = window.Telegram?.WebApp;
+
+if (tg) {
+    tg.ready();
+    tg.expand();
+}
+
+console.log("us application started");
+
+// =====================================
+// NAVIGATION
+// =====================================
+
+const navigationButtons = document.querySelectorAll(".nav-button");
+const pages = document.querySelectorAll(".page");
+
+navigationButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+        const pageName = button.dataset.page;
+
+        navigationButtons.forEach(item => {
+            item.classList.remove("active");
+        });
+
+        button.classList.add("active");
+
+        pages.forEach(page => {
+            page.classList.remove("active");
+        });
+
+        document.getElementById(pageName)?.classList.add("active");
+
+        if (pageName === "line" && lineChart) {
+            requestAnimationFrame(() => {
+                lineChart.resize();
+            });
+        }
+    });
+});
+
+
+// =====================================
+// LINE
+// =====================================
+
+const indicatorSelect = document.getElementById("indicator-select");
+const timeframeButtons = document.querySelectorAll(".timeframe");
+const lineInfo = document.getElementById("line-info");
+
+let selectedIndicator = "LOVE";
+let selectedPeriod = "1D";
+let lineChart = null;
+
+const indicators = [
+    "LOVE",
+    "THOUGHTS",
+    "MISS",
+    "MEET",
+    "HAPPINESS"
+];
+
+const indicatorSettings = {
+    LOVE:      { mine: 7, partner: 8 },
+    THOUGHTS:  { mine: 6, partner: 7 },
+    MISS:      { mine: 8, partner: 6 },
+    MEET:      { mine: 9, partner: 8 },
+    HAPPINESS: { mine: 8, partner: 9 }
+};
+
+
+// =====================================
+// DEMO DATA
+// =====================================
+
+function createDemoData(indicator) {
+    const settings = indicatorSettings[indicator];
+
+    const now = Date.now();
+
+    const points = {
+        mine: [],
+        partner: []
+    };
+
+    for (let i = 720; i >= 0; i--) {
+        const timestamp = now - i * 6 * 60 * 60 * 1000;
+
+        const wave1 = Math.sin(i * 0.12) * 1.5;
+        const wave2 = Math.cos(i * 0.09) * 1.5;
+
+        points.mine.push({
+            x: timestamp,
+            y: Math.max(
+                1,
+                Math.min(10, Math.round(settings.mine + wave1))
+            )
+        });
+
+        points.partner.push({
+            x: timestamp,
+            y: Math.max(
+                1,
+                Math.min(10, Math.round(settings.partner + wave2))
+            )
+        });
+    }
+
+    return points;
+}
+
+
+// =====================================
+// LOCAL STORAGE
+// =====================================
+
+const STORAGE_KEY = "us_emotion_records";
+
+function getSavedRecords() {
+    try {
+        return JSON.parse(
+            localStorage.getItem(STORAGE_KEY) || "[]"
+        );
+    } catch (error) {
+        console.error("Could not read saved records:", error);
+        return [];
+    }
+}
+
+function saveRecords(records) {
+    try {
+        localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify(records)
+        );
+
+        return true;
+
+    } catch (error) {
+        console.error("Could not save records:", error);
+        return false;
+    }
+}
+
+
+// =====================================
+// TIMEFRAMES
+// =====================================
+
+function getPeriodStart(period) {
+    const now = Date.now();
+
+    const durations = {
+        "1D": 24 * 60 * 60 * 1000,
+        "1W": 7 * 24 * 60 * 60 * 1000,
+        "1M": 30 * 24 * 60 * 60 * 1000,
+        "6M": 180 * 24 * 60 * 60 * 1000,
+        "ALL": Infinity
+    };
+
+    return period === "ALL"
+        ? 0
+        : now - durations[period];
+}
+
+
+function formatChartDate(timestamp) {
+    const date = new Date(timestamp);
+
+    if (selectedPeriod === "1D") {
+        return date.toLocaleTimeString("en-US", {
+            hour: "2-digit",
+            minute: "2-digit"
+        });
+    }
+
+    return date.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric"
+    });
+}
+
+
+// =====================================
+// CHART DATA
+// =====================================
+
+function getChartData() {
+    const demo = createDemoData(selectedIndicator);
+    const records = getSavedRecords();
+
+    const start = getPeriodStart(selectedPeriod);
+
+    const mine = [
+        ...demo.mine,
+
+        ...records
+            .filter(record =>
+                record.indicator === selectedIndicator &&
+                record.author === "me"
+            )
+            .map(record => ({
+                x: record.timestamp,
+                y: record.value
+            }))
+
+    ].filter(point => point.x >= start);
+
+
+    const partner = [
+        ...demo.partner,
+
+        ...records
+            .filter(record =>
+                record.indicator === selectedIndicator &&
+                record.author === "partner"
+            )
+            .map(record => ({
+                x: record.timestamp,
+                y: record.value
+            }))
+
+    ].filter(point => point.x >= start);
+
+
+    const timestamps = [
+        ...new Set([
+            ...mine.map(point => point.x),
+            ...partner.map(point => point.x)
+        ])
+    ].sort((a, b) => a - b);
+
+
+    const mineMap = new Map(
+        mine.map(point => [point.x, point.y])
+    );
+
+    const partnerMap = new Map(
+        partner.map(point => [point.x, point.y])
+    );
+
+
+    return {
+        labels: timestamps.map(formatChartDate),
+
+        mine: timestamps.map(timestamp =>
+            mineMap.get(timestamp) ?? null
+        ),
+
+        partner: timestamps.map(timestamp =>
+            partnerMap.get(timestamp) ?? null
+        )
+    };
+}
+
+
+// =====================================
+// CREATE LINE CHART
+// =====================================
+
+function createLineChart() {
+    const canvas = document.getElementById("line-chart");
+
+    if (!canvas || typeof Chart === "undefined") {
+        console.error("Chart.js is not loaded");
+        return;
+    }
+
+    if (lineChart) {
+        lineChart.destroy();
+    }
+
+    const data = getChartData();
+
+    lineChart = new Chart(canvas, {
+        type: "line",
+
+        data: {
+            labels: data.labels,
+
+            datasets: [
+                {
+                    label: "My Line",
+                    data: data.mine,
+
+                    borderColor: "#ff4d87",
+                    backgroundColor: "#ff4d87",
+
+                    borderWidth: 2,
+                    pointRadius: 0,
+                    pointHoverRadius: 5,
+
+                    tension: 0.3,
+                    spanGaps: true
+                },
+
+                {
+                    label: "Partner's Line",
+                    data: data.partner,
+
+                    borderColor: "#b86caa",
+                    backgroundColor: "#b86caa",
+
+                    borderWidth: 2,
+                    pointRadius: 0,
+                    pointHoverRadius: 5,
+
+                    tension: 0.3,
+                    spanGaps: true
+                }
+            ]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+
+            interaction: {
+                intersect: false,
+                mode: "index"
+            },
+
+            plugins: {
+                legend: {
+                    display: false
+                },
+
+                tooltip: {
+                    backgroundColor: "#fff0f6",
+                    titleColor: "#d61f69",
+                    bodyColor: "#b86c8e",
+                    borderColor: "#ffb3d1",
+                    borderWidth: 1,
+
+                    titleFont: {
+                        family: "Pixelify Sans"
+                    },
+
+                    bodyFont: {
+                        family: "Pixelify Sans"
+                    }
+                }
+            },
+
+            scales: {
+                y: {
+                    min: 1,
+                    max: 10,
+
+                    ticks: {
+                        stepSize: 1,
+                        color: "#b86c8e",
+
+                        font: {
+                            family: "Pixelify Sans"
+                        }
+                    },
+
+                    grid: {
+                        color: "#ffe3ef"
+                    },
+
+                    border: {
+                        display: false
+                    }
+                },
+
+                x: {
+                    ticks: {
+                        color: "#b86c8e",
+                        maxTicksLimit: 7,
+
+                        font: {
+                            family: "Pixelify Sans"
+                        }
+                    },
+
+                    grid: {
+                        display: false
+                    },
+
+                    border: {
+                        display: false
+                    }
+                }
+            }
+        }
+    });
+
+    updateLineInfo();
+}
+
+
+// =====================================
+// UPDATE LINE CHART
+// =====================================
+
+function updateLineChart() {
+    if (!lineChart) {
+        createLineChart();
+        return;
+    }
+
+    const data = getChartData();
+
+    lineChart.data.labels = data.labels;
+    lineChart.data.datasets[0].data = data.mine;
+    lineChart.data.datasets[1].data = data.partner;
+
+    lineChart.update();
+
+    updateLineInfo();
+}
+
+
+// =====================================
+// LINE INFO
+// =====================================
+
+function updateLineInfo() {
+    if (!lineInfo) return;
+
+    lineInfo.textContent =
+        `INDICATOR: ${selectedIndicator} | PERIOD: ${selectedPeriod}`;
+}
+
+
+// =====================================
+// INDICATOR SELECTION
+// =====================================
+
+if (indicatorSelect) {
+    indicatorSelect.addEventListener("change", () => {
+        selectedIndicator = indicatorSelect.value;
+
+        updateLineChart();
+    });
+}
+
+
+// =====================================
+// TIMEFRAME SELECTION
+// =====================================
+
+timeframeButtons.forEach(button => {
+    button.addEventListener("click", () => {
+
+        timeframeButtons.forEach(item => {
+            item.classList.remove("active");
+        });
+
+        button.classList.add("active");
+
+        selectedPeriod = button.dataset.period;
+
+        updateLineChart();
+    });
+});
+
+
+// =====================================
+// EMOTIONS
+// =====================================
+
+const emotionInputs = {
+    LOVE: document.getElementById("love-score"),
+    THOUGHTS: document.getElementById("thoughts-score"),
+    MISS: document.getElementById("miss-score"),
+    MEET: document.getElementById("meet-score"),
+    HAPPINESS: document.getElementById("happiness-score")
+};
+
+const emotionValues = {
+    LOVE: document.getElementById("love-value"),
+    THOUGHTS: document.getElementById("thoughts-value"),
+    MISS: document.getElementById("miss-value"),
+    MEET: document.getElementById("meet-value"),
+    HAPPINESS: document.getElementById("happiness-value")
+};
+
+const saveEmotionsButton = document.getElementById("save-emotions");
+const emotionStatus = document.getElementById("emotion-status");
+
+
+// =====================================
+// SLIDER VALUES
+// =====================================
+
+indicators.forEach(indicator => {
+    const input = emotionInputs[indicator];
+    const value = emotionValues[indicator];
+
+    if (!input || !value) return;
+
+    input.addEventListener("input", () => {
+        value.textContent = input.value;
+    });
+});
+
+
+// =====================================
+// SAVE EMOTIONS
+// =====================================
+
+if (saveEmotionsButton) {
+    saveEmotionsButton.addEventListener("click", () => {
+
+        const timestamp = Date.now();
+        const records = getSavedRecords();
+
+        indicators.forEach(indicator => {
+
+            const input = emotionInputs[indicator];
+
+            if (!input) return;
+
+            records.push({
+                id: crypto.randomUUID(),
+
+                indicator: indicator,
+
+                value: Number(input.value),
+
+                timestamp: timestamp,
+
+                author: "me"
+            });
+
+        });
+
+        const saved = saveRecords(records);
+
+        if (!saved) {
+            if (emotionStatus) {
+                emotionStatus.textContent =
+                    "Could not save ratings.";
+            }
+
+            return;
+        }
+
+        if (emotionStatus) {
+            emotionStatus.textContent =
+                "Ratings saved successfully on this device.";
+        }
+
+        updateLineChart();
+    });
+}
+
+
+// =====================================
+// INITIALIZATION
+// =====================================
+
+createLineChart();
+
+console.log("us application initialized");
+console.log("LINE ready");
+console.log("EMOTIONS ready");
+console.log("SETTINGS ready");
