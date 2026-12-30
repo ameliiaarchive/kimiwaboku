@@ -1,0 +1,260 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#111018">
+
+    <title>us.exe</title>
+
+    <!-- Pixel font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="style.css">
+
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+<div class="app">
+
+    <!-- HEADER -->
+    <header class="header">
+        <div class="logo">us<span class="logo-cursor">_</span></div>
+        <div class="subtitle">A PRIVATE SPACE FOR TWO</div>
+        <div class="system-status">
+            <span class="status-dot"></span>
+            SYSTEM ONLINE
+        </div>
+    </header>
+
+
+    <main>
+
+        <!-- LINE -->
+        <section class="page active" id="line">
+
+            <div class="page-heading">
+                <span class="section-index">01 /</span>
+                <h2>LINE.EXE</h2>
+            </div>
+
+            <p class="page-description">
+                Emotional line indicators
+            </p>
+
+            <div class="window">
+
+                <div class="window-header">
+                    <span>LINE TERMINAL</span>
+                    <span>● ● ●</span>
+                </div>
+
+                <div class="window-content">
+
+                    <div class="line-controls">
+                        <label for="indicator-select">
+                            SELECT INDICATOR
+                        </label>
+
+                        <select id="indicator-select">
+                            <option value="LOVE">LOVE</option>
+                            <option value="THOUGHTS">THOUGHTS</option>
+                            <option value="MISS">MISS</option>
+                            <option value="MEET">MEET</option>
+                            <option value="HAPPINESS">HAPPINESS</option>
+                        </select>
+                    </div>
+
+                    <div class="timeframes">
+                        <button class="timeframe active" data-period="1D">1D</button>
+                        <button class="timeframe" data-period="1W">1W</button>
+                        <button class="timeframe" data-period="1M">1M</button>
+                        <button class="timeframe" data-period="6M">6M</button>
+                        <button class="timeframe" data-period="ALL">ALL</button>
+                    </div>
+
+                    <div class="chart-container">
+                        <canvas id="line-chart"></canvas>
+                    </div>
+
+                    <div class="chart-legend">
+                        <span>● MY LINE</span>
+                        <span>● PARTNER'S LINE</span>
+                    </div>
+
+                    <div class="line-info">
+                        <span id="line-info">
+                            INDICATOR: LOVE | PERIOD: 1D
+                        </span>
+                    </div>
+
+                </div>
+            </div>
+
+        </section>
+
+
+        <!-- EMOTIONS -->
+        <section class="page" id="emotions">
+
+            <div class="page-heading">
+                <span class="section-index">02 /</span>
+                <h2>EMOTIONS.EXE</h2>
+            </div>
+
+            <p class="page-description">
+                How do you feel about us today?
+            </p>
+
+            <div class="window">
+
+                <div class="window-header">
+                    <span>EMOTIONAL INPUT</span>
+                    <span>● ● ●</span>
+                </div>
+
+                <div class="window-content">
+
+                    <div class="emotion-form">
+
+                        <div class="emotion-item">
+                            <label for="love-score">LOVE</label>
+                            <input type="range" id="love-score"
+                                   min="1" max="10" value="5">
+                            <span id="love-value">5</span>
+                        </div>
+
+                        <div class="emotion-item">
+                            <label for="thoughts-score">THOUGHTS</label>
+                            <input type="range" id="thoughts-score"
+                                   min="1" max="10" value="5">
+                            <span id="thoughts-value">5</span>
+                        </div>
+
+                        <div class="emotion-item">
+                            <label for="miss-score">MISS</label>
+                            <input type="range" id="miss-score"
+                                   min="1" max="10" value="5">
+                            <span id="miss-value">5</span>
+                        </div>
+
+                        <div class="emotion-item">
+                            <label for="meet-score">MEET</label>
+                            <input type="range" id="meet-score"
+                                   min="1" max="10" value="5">
+                            <span id="meet-value">5</span>
+                        </div>
+
+                        <div class="emotion-item">
+                            <label for="happiness-score">HAPPINESS</label>
+                            <input type="range" id="happiness-score"
+                                   min="1" max="10" value="5">
+                            <span id="happiness-value">5</span>
+                        </div>
+
+                        <button id="save-emotions">
+                            > SAVE RATINGS
+                        </button>
+
+                        <p id="emotion-status"></p>
+
+                    </div>
+
+                </div>
+            </div>
+
+            <div class="window emotion-history">
+
+                <div class="window-header">
+                    <span>HISTORY.LOG</span>
+                    <span>● ● ●</span>
+                </div>
+
+                <div class="window-content">
+                    <h3>RATING HISTORY</h3>
+
+                    <div id="emotion-history-list">
+                        No entries yet.
+                    </div>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- SETTINGS -->
+        <section class="page" id="settings">
+
+            <div class="page-heading">
+                <span class="section-index">03 /</span>
+                <h2>SETTINGS.EXE</h2>
+            </div>
+
+            <p class="page-description">
+                System preferences
+            </p>
+
+            <div class="window">
+
+                <div class="window-header">
+                    <span>CONFIG.SYS</span>
+                    <span>● ● ●</span>
+                </div>
+
+                <div class="window-content">
+
+                    <div class="placeholder">
+                        <span class="placeholder-icon">[ ! ]</span>
+                        <p>PROFILE MODULE</p>
+                        <span>Profile and notification settings will be available here.</span>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <!-- NAVIGATION -->
+    <nav class="navigation">
+
+        <div class="nav-label">QUICK ACCESS</div>
+
+        <div class="nav-buttons">
+
+            <button class="nav-button active" data-page="line">
+                <span class="nav-icon">[01]</span>
+                LINE
+            </button>
+
+            <button class="nav-button" data-page="emotions">
+                <span class="nav-icon">[02]</span>
+                EMOTIONS
+            </button>
+
+            <button class="nav-button" data-page="settings">
+                <span class="nav-icon">[03]</span>
+                SETTINGS
+            </button>
+
+        </div>
+
+    </nav>
+    
+
+</div>
+
+<script type="module" src="script.js"></script>
+
+</body>
+</html>
